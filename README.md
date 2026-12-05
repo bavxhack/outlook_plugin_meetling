@@ -33,7 +33,80 @@ Version 1.3.7 übernimmt auch zurückgegebene HTTP-Konferenzlinks. Damit werden
 bei solchen Antworten die Einwahlnummern und der Einwahl-PIN ebenfalls eingefügt.
 API-Verbindung und Anmeldung verlangen weiterhin HTTPS.
 
-## Standardweg: ZIP und Windows PowerShell 5.1
+## Standardweg: MSI per Doppelklick
+
+1. Unter **Datei → Office-Konto → Info zu Outlook** die Outlook-Bitness prüfen.
+2. Im [aktuellen Release](https://github.com/bavxhack/outlook_plugin_meetling/releases/tag/continuous)
+   `Meetling-OutlookAddIn-x86.msi` für 32-Bit-Outlook oder
+   `Meetling-OutlookAddIn-x64.msi` für 64-Bit-Outlook herunterladen.
+3. Outlook vollständig schließen und die MSI per Doppelklick öffnen.
+   Die Installation erfolgt für den aktuellen Benutzer ohne Administratorrechte
+   und ohne PowerShell-Befehle. Im sichtbaren Setup **Installieren** wählen und
+   auf die Abschlussmeldung warten. Meetling wird für den nächsten Outlook-Start
+   aktiviert. Danach Outlook neu starten; ein zusätzliches Häkchen in den
+   COM-Add-Ins ist normalerweise nicht erforderlich. Bei einer bereits
+   vorhandenen Installation bietet das Setup **Reparieren** und **Entfernen** an.
+
+Die MSI-Pakete werden nach erfolgreicher Windows-CI als Actions-Artefakte und
+über den bestehenden Release-Schritt veröffentlicht. Im Actions-Lauf stehen unter
+**Artifacts** die separaten Downloads `Meetling-OutlookAddIn-MSI-x86` und
+`Meetling-OutlookAddIn-MSI-x64` bereit. GitHub verpackt Artefakte beim Download als
+ZIP; daraus die MSI entpacken und per Doppelklick starten. Windows kann bei den
+unsignierten Paketen eine Sicherheitsbestätigung verlangen; ein signierter,
+warnungsfreier Download wird nicht zugesichert. .NET Framework 4.8 ist erforderlich
+und wird vor der Installation geprüft. Für die Anmeldung muss zusätzlich die
+Microsoft Edge WebView2 Evergreen Runtime vorhanden sein.
+Nur Outlook Classic unterstützt dieses COM-Add-in.
+
+Bei Installation und Reparatur setzt die MSI `LoadBehavior=3` und entfernt
+frühere Outlook-Deaktivierungseinträge, die eindeutig Meetling zugeordnet werden
+können. Einträge anderer Add-ins, unbekannte Binärdaten und gemeinsame
+`mscoree.dll`-Einträge ohne Meetling-Kennung bleiben erhalten. Die Änderungen
+erfolgen nur im aktuellen Benutzerkonto und werden bei einem MSI-Rollback
+wiederhergestellt. Das Setup fordert zum Schließen von Outlook auf und beendet
+Outlook nicht gewaltsam. Unternehmensrichtlinien und zukünftige
+Outlook-Absturzprüfungen werden nicht ausgeschaltet. Ist ein Deaktivierungseintrag
+nicht eindeutig zuordenbar, muss Meetling einmal über „Deaktivierte Elemente“
+reaktiviert werden.
+
+Updates: Outlook schließen und die neue MSI derselben Architektur öffnen.
+Auch erneute Builds derselben Version ersetzen die vorhandene MSI-Installation.
+Eine niedrigere Produktversion wird abgewiesen. Unter **Windows-Einstellungen →
+Apps → Installierte Apps → Meetling Outlook Add-in** lässt sich das Add-in
+entfernen; Einstellungen, Anmeldung und Logs bleiben erhalten.
+Eine vorhandene ZIP-Installation zuerst mit deren `Uninstall.ps1` entfernen.
+Beim Wechsel der Outlook-Bitness die bisherige Installation zuerst deinstallieren.
+Die MSI installiert nach `%LOCALAPPDATA%\Meetling\OutlookAddIn\<x86|x64>`.
+
+Die CI prüft beide MSIs unter einem temporären Standardbenutzer: Installation,
+Reparatur einer gelöschten DLL, COM-/Ribbon-Aktivierung, Deinstallation und Erhalt
+der Benutzerdaten. Auf dem kurzlebigen Windows-Server-CI-Runner erlaubt der
+Testtreiber dafür vorübergehend benutzerbezogene MSI-Installationen (`DisableMSI=0`)
+und stellt die vorherige Richtlinie im `finally`-Block wieder her. Der Testbenutzer
+bleibt ohne Administratorrechte; Unternehmensrichtlinien auf Zielgeräten gelten
+weiterhin. Die tatsächliche Outlook-Oberfläche bleibt Teil der
+[manuellen Abnahme](docs/smoke-test.md).
+
+### Beim Doppelklick passiert scheinbar nichts
+
+Das Actions-Artefakt zuerst über **Alle extrahieren** entpacken. Anschließend die
+Datei mit der Endung `.msi` im entpackten Ordner öffnen. Der aktuelle Installer
+zeigt einen Meetling-Setupdialog, Fortschritt und eine Abschluss- oder Fehlermeldung.
+Es wird keine eigenständige Meetling-App gestartet; Meetling erscheint in Outlook
+Classic. Unter **Windows-Einstellungen → Apps → Installierte Apps** prüfen, ob
+**Meetling Outlook Add-in** vorhanden ist.
+
+Falls schon beim Öffnen kein Dialog erscheint, die genaue MSI-Datei und eine
+eventuelle Windows-Meldung nennen. Für einen Start mit festem Diagnoseprotokoll:
+
+```powershell
+msiexec.exe /i "C:\Pfad\Meetling-OutlookAddIn-x64.msi" /L*V "$env:TEMP\Meetling-Installation.log"
+```
+
+Für 32-Bit-Outlook die x86-Datei verwenden. Der Installer erzeugt zusätzlich
+standardmäßig ein Windows-Installer-Protokoll unter `%TEMP%\MSI*.log`.
+
+## Alternativ: ZIP und Windows PowerShell 5.1
 
 1. Outlook-Bitness unter **Datei → Office-Konto → Info zu Outlook** feststellen.
    Die Windows-Bitness allein reicht nicht.
@@ -135,9 +208,12 @@ Zusätzlich prüft er den Bildcallback als echtes IPictureDisp, die Originalfarb
 und Transparenz des Würfels. Die native Outlook-UI wird im CI nicht geöffnet.
 HTTP-Tests sind simuliert, keine Live-Integrationstests.
 
-**WiX/MSI bleibt ein nicht abgenommener alternativer Weg.** Versionsangaben und
-Abhängigkeiten sind aktualisiert, der Standardweg liefert Architektur-ZIPs aus
-Actions; MSI ist nicht Bestandteil der zugesicherten Artefakte.
+Die Pipeline baut zusätzlich mit WiX 3.14.1 eigenständige MSI-Pakete inklusive
+aller sieben Laufzeit-DLLs und COM-Registrierung in der passenden Registryansicht.
+Produkt- und Assemblyversion werden aus der gebauten DLL übernommen. ZIPs bleiben
+als alternativer Installationsweg verfügbar. Die MSI-SHA256-Prüfsummen werden mit
+veröffentlicht. Lokale MSI-Builds benötigen WiX 3 und die MSBuild-Properties
+`ProductVersion` (dreiteilig) und `AssemblyVersion` (vierteilig) passend zur DLL.
 
 Der verifizierte Ausgangsstand ist `main` / `0ca8de3d9741af5378dde2989239e78e551b5066`.
 Siehe [Prüfbericht](docs/verification.md) und [Roadmap](docs/roadmap.md).
