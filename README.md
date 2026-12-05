@@ -33,6 +33,7 @@ Version 1.3.7 übernimmt auch zurückgegebene HTTP-Konferenzlinks. Damit werden
 bei solchen Antworten die Einwahlnummern und der Einwahl-PIN ebenfalls eingefügt.
 API-Verbindung und Anmeldung verlangen weiterhin HTTPS.
 
+
 Für die IT-Administration: [Meetling-Server und MSI per Gruppenrichtlinie verteilen](https://github.com/bavxhack/outlook_plugin_meetling/wiki/Gruppenrichtlinien-Rollout).
 
 ## Standardweg: MSI per Doppelklick
