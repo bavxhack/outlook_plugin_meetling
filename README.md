@@ -33,6 +33,8 @@ Version 1.3.7 übernimmt auch zurückgegebene HTTP-Konferenzlinks. Damit werden
 bei solchen Antworten die Einwahlnummern und der Einwahl-PIN ebenfalls eingefügt.
 API-Verbindung und Anmeldung verlangen weiterhin HTTPS.
 
+Für die IT-Administration: [Meetling-Server und MSI per Gruppenrichtlinie verteilen](docs/gruppenrichtlinien-rollout.md).
+
 ## Standardweg: MSI per Doppelklick
 
 1. Unter **Datei → Office-Konto → Info zu Outlook** die Outlook-Bitness prüfen.
