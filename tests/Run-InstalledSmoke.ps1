@@ -1,7 +1,8 @@
 ﻿# Runs under the disposable standard user's profile, in the target architecture.
 [CmdletBinding()]
-param([Parameter(Mandatory = $true)][ValidateSet('x86', 'x64')][string] $Architecture)
+param([Parameter(Mandatory = $true)][ValidateSet('x86', 'x64')][string] $Architecture, [switch] $DisposableCiProfile)
 $ErrorActionPreference = 'Stop'
+if (-not $DisposableCiProfile) { throw 'This script requires the disposable-profile CI driver.' }
 $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
 if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Smoke tests must run without administrator rights.' }
 $env:LOCALAPPDATA = [Environment]::GetFolderPath('LocalApplicationData')

@@ -1,5 +1,5 @@
 ﻿# Sourced only inside the disposable CI standard-user profile.
-if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Activation fixtures are restricted to GitHub Actions.' }
+if (-not $DisposableCiProfile) { throw 'Activation fixtures are restricted to GitHub Actions.' }
 $activationView = if ($Architecture -eq 'x86') { [Microsoft.Win32.RegistryView]::Registry32 } else { [Microsoft.Win32.RegistryView]::Registry64 }
 $activationLoadPath = 'Software\Microsoft\Office\Outlook\Addins\Meetling.OutlookAddIn'
 $activationRecords = @(

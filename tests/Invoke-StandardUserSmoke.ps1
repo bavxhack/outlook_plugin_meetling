@@ -41,7 +41,7 @@ try {
     $credential = [Management.Automation.PSCredential]::new("$env:COMPUTERNAME\$userName", $password)
     $ps = if ($Architecture -eq 'x86') { "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" } else { "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" }
     $child = Start-Process -FilePath $ps -Credential $credential -LoadUserProfile -Wait -PassThru -WorkingDirectory $root -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$root\Run.ps1`"", '-Architecture', $Architecture
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$root\Run.ps1`"", '-Architecture', $Architecture, '-DisposableCiProfile'
     ) -RedirectStandardOutput "$root\stdout.log" -RedirectStandardError "$root\stderr.log"
     Get-Content "$root\stdout.log"
     Get-Content "$root\stderr.log"
