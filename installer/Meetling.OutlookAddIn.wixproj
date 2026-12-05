@@ -13,6 +13,9 @@
   <ItemGroup>
     <Compile Include="Product.wxs" />
     <Compile Include="InstallerUI.wxs" />
+    <WixExtension Include="WixUtilExtension">
+      <HintPath Condition="'$(WixTargetsPath)' != ''">$([System.IO.Path]::GetDirectoryName('$(WixTargetsPath)'))\WixUtilExtension.dll</HintPath>
+    </WixExtension>
     <WixExtension Include="WixUIExtension">
       <HintPath Condition="'$(WixTargetsPath)' != ''">$([System.IO.Path]::GetDirectoryName('$(WixTargetsPath)'))\WixUIExtension.dll</HintPath>
     </WixExtension>

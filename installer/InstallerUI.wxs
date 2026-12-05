@@ -19,7 +19,7 @@
       <Dialog Id="MeetlingSetupDlg" Width="370" Height="235" Title="Meetling für Outlook – Installation">
         <Control Id="Title" Type="Text" X="20" Y="18" Width="330" Height="22" NoPrefix="yes" Text="{\WixUI_Font_Title}Meetling für Outlook Classic" />
         <Control Id="Description" Type="Text" X="20" Y="53" Width="330" Height="45" NoPrefix="yes" Text="Version $(var.ProductVersion) für $(var.Platform). Bitte Outlook vollständig schließen. Die Installation erfolgt nur für dein Windows-Benutzerkonto." />
-        <Control Id="InstallInfo" Type="Text" X="20" Y="108" Width="330" Height="40" NoPrefix="yes" Text="Klicke auf Installieren. Nach erfolgreichem Abschluss kannst du Outlook starten und Meetling einrichten.">
+        <Control Id="InstallInfo" Type="Text" X="20" Y="108" Width="330" Height="40" NoPrefix="yes" Text="Klicke auf Installieren. Meetling wird für den nächsten Outlook-Start aktiviert. Nach Abschluss Outlook neu starten und Meetling einrichten.">
           <Condition Action="hide">Installed</Condition>
         </Control>
         <Control Id="RepairInfo" Type="Text" X="20" Y="108" Width="330" Height="40" Hidden="yes" NoPrefix="yes" Text="Meetling ist bereits installiert. Du kannst die Installation reparieren oder das Add-in entfernen.">

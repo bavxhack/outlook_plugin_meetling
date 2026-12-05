@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
   <?if $(var.Platform) = x64 ?>
     <?define Win64 = yes ?>
     <?define AddInComponentGuid = "E046B403-46D1-4FD2-ACBC-7100F6D6A5F0" ?>
@@ -13,6 +13,7 @@
     <Directory Id="TARGETDIR" Name="SourceDir"><Directory Id="LocalAppDataFolder"><Directory Id="CompanyDir" Name="Meetling"><Directory Id="AddInRoot" Name="OutlookAddIn"><Directory Id="INSTALLFOLDER" Name="$(var.Platform)">
       <!-- Files with an HKCU registry keypath require an explicit, stable component GUID. -->
       <Component Id="AddInFiles" Guid="$(var.AddInComponentGuid)" Win64="$(var.Win64)">
+        <File Id="ActivationScript" Source="$(sys.SOURCEFILEDIR)Enable-InstalledAddIn.ps1" />
         <File Id="AddInDll" Source="$(var.SourceDir)\Meetling.OutlookAddIn.dll"/>
         <File Id="CoreDll" Source="$(var.SourceDir)\Meetling.Core.dll"/>
         <File Id="MicrosoftOfficeInteropOutlookdll" Source="$(var.SourceDir)\Microsoft.Office.Interop.Outlook.dll"/>
@@ -35,9 +36,26 @@
       <RegistrySearch Id="FrameworkRelease" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw" Win64="no"/>
     </Property>
     <Condition Message="Bitte zuerst .NET Framework 4.8 installieren.">Installed OR NETFRAMEWORK48 &gt;= "#528040"</Condition>
+    <util:CloseApplication Id="CloseOutlookForMeetling" Target="OUTLOOK.EXE"
+        Description="Bitte Outlook vollständig schließen, damit Meetling aktiviert werden kann."
+        CloseMessage="no" ElevatedCloseMessage="no" RebootPrompt="no" PromptToContinue="yes">NOT REMOVE~="ALL"</util:CloseApplication>
+    <SetProperty Id="RollbackMeetlingActivation" Before="RollbackMeetlingActivation" Sequence="execute"
+        Value="&quot;[SystemFolder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[#ActivationScript]&quot; -Architecture $(var.Platform) -Mode Rollback -BackupPath &quot;[TempFolder]Meetling-[ProductCode]-activation.json&quot;">NOT REMOVE~="ALL"</SetProperty>
+    <SetProperty Id="ActivateMeetling" Before="ActivateMeetling" Sequence="execute"
+        Value="&quot;[SystemFolder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[#ActivationScript]&quot; -Architecture $(var.Platform) -Mode Apply -BackupPath &quot;[TempFolder]Meetling-[ProductCode]-activation.json&quot;">NOT REMOVE~="ALL"</SetProperty>
+    <SetProperty Id="CommitMeetlingActivation" Before="CommitMeetlingActivation" Sequence="execute"
+        Value="&quot;[SystemFolder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[#ActivationScript]&quot; -Architecture $(var.Platform) -Mode Commit -BackupPath &quot;[TempFolder]Meetling-[ProductCode]-activation.json&quot;">NOT REMOVE~="ALL"</SetProperty>
+    <CustomAction Id="RollbackMeetlingActivation" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="rollback" Impersonate="yes" Return="check" />
+    <CustomAction Id="ActivateMeetling" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="check" />
+    <CustomAction Id="CommitMeetlingActivation" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="commit" Impersonate="yes" Return="check" />
+    <InstallExecuteSequence>
+      <Custom Action="RollbackMeetlingActivation" After="WriteRegistryValues">NOT REMOVE~="ALL"</Custom>
+      <Custom Action="ActivateMeetling" After="RollbackMeetlingActivation">NOT REMOVE~="ALL"</Custom>
+      <Custom Action="CommitMeetlingActivation" After="ActivateMeetling">NOT REMOVE~="ALL"</Custom>
+    </InstallExecuteSequence>
     <Property Id="ARPNOMODIFY" Value="1" />
     <Property Id="MsiLogging" Value="voicewarmupx" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Meetling wurde für dein Windows-Benutzerkonto installiert. Starte Outlook Classic und öffne die Meetling-Einstellungen." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Meetling wurde für dein Windows-Benutzerkonto installiert. Meetling ist für den nächsten Outlook-Start aktiviert. Starte Outlook Classic neu und öffne die Meetling-Einstellungen." />
     <UIRef Id="MeetlingInstallerUI" />
     <Feature Id="Complete" Title="Meetling Outlook Add-in" Level="1"><ComponentRef Id="AddInFiles"/></Feature>
   </Product>

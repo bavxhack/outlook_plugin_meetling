@@ -78,15 +78,31 @@ function Invoke-Msi([string[]] $MsiArguments) {
 $msi = "`"$PSScriptRoot\Meetling.msi`""
 $log = "`"$PSScriptRoot\msi.log`""
 $installedDll = Join-Path $env:LOCALAPPDATA "Meetling\OutlookAddIn\$Architecture\Meetling.OutlookAddIn.dll"
+. "$PSScriptRoot\Test-AddInActivation.ps1"
+Set-MeetlingDisabledFixture
 $msiInstalled = $false
 try {
     & "$PSScriptRoot\Test-MsiUserInterface.ps1" -MsiPath "$PSScriptRoot\Meetling.msi"
     $msiInstalled = $true
     if (-not (Test-Path $installedDll)) { throw 'MSI payload missing.' }
-    # Repair must restore a deleted file and preserve user data.
+    Assert-MeetlingActivation $true
+    # Exercise exact rollback of prior LoadBehavior, binary markers and foreign data.
+    Set-MeetlingDisabledFixture
+    $activationScript = Join-Path (Split-Path $installedDll -Parent) 'Enable-InstalledAddIn.ps1'
+    $activationBackup = Join-Path $PSScriptRoot 'activation-test.json'
+    & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $activationScript -Architecture $Architecture -Mode Apply -BackupPath $activationBackup
+    if ($LASTEXITCODE -ne 0) { throw 'Activation action failed.' }
+    Assert-MeetlingActivation $true
+    & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $activationScript -Architecture $Architecture -Mode Rollback -BackupPath $activationBackup
+    if ($LASTEXITCODE -ne 0) { throw 'Activation rollback failed.' }
+    Assert-MeetlingActivation $false
+    if (Test-Path $activationBackup) { throw 'Activation rollback left its backup behind.' }
+    # Repair must restore a deleted file, reactivate Meetling and preserve user data.
     Remove-Item $installedDll -Force
     Invoke-Msi @('/fa', $msi, '/qn', '/norestart', '/l*v', $log)
     if (-not (Test-Path $installedDll)) { throw 'MSI repair failed.' }
+    Assert-MeetlingActivation $true
+    Write-Output 'PASS: automatic MSI activation, repair reactivation, exact rollback and preservation of foreign/unknown disabled add-ins.'
     & $powershell -NoProfile -ExecutionPolicy Bypass -File "$package\Diagnose.ps1" -OutlookBitness $Architecture -TestComActivation -OutputPath "$PSScriptRoot\COM-diagnosis.txt"
     if ($LASTEXITCODE -ne 0) { throw 'MSI COM activation failed.' }
     & "$PSScriptRoot\harness\Meetling.OutlookAddIn.SmokeTests.exe"
@@ -95,6 +111,7 @@ try {
     if ($msiInstalled) { Invoke-Msi @('/x', $msi, '/qn', '/norestart', '/l*v', $log) }
 }
 if (Test-Path $installedDll) { throw 'MSI uninstall left payload behind.' }
+Assert-MeetlingActivation $true -AfterUninstall
 $root = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser, $registryView)
 try {
     foreach ($path in @('Software\Microsoft\Office\Outlook\Addins\Meetling.OutlookAddIn', 'Software\Classes\CLSID\{4BB84EF2-9D83-4710-BDBA-7CBFD6939B48}')) {

@@ -42,7 +42,9 @@ API-Verbindung und Anmeldung verlangen weiterhin HTTPS.
 3. Outlook vollständig schließen und die MSI per Doppelklick öffnen.
    Die Installation erfolgt für den aktuellen Benutzer ohne Administratorrechte
    und ohne PowerShell-Befehle. Im sichtbaren Setup **Installieren** wählen und
-   auf die Abschlussmeldung warten. Danach Outlook starten. Bei einer bereits
+   auf die Abschlussmeldung warten. Meetling wird für den nächsten Outlook-Start
+   aktiviert. Danach Outlook neu starten; ein zusätzliches Häkchen in den
+   COM-Add-Ins ist normalerweise nicht erforderlich. Bei einer bereits
    vorhandenen Installation bietet das Setup **Reparieren** und **Entfernen** an.
 
 Die MSI-Pakete werden nach erfolgreicher Windows-CI als Actions-Artefakte und
@@ -55,6 +57,17 @@ warnungsfreier Download wird nicht zugesichert. .NET Framework 4.8 ist erforderl
 und wird vor der Installation geprüft. Für die Anmeldung muss zusätzlich die
 Microsoft Edge WebView2 Evergreen Runtime vorhanden sein.
 Nur Outlook Classic unterstützt dieses COM-Add-in.
+
+Bei Installation und Reparatur setzt die MSI `LoadBehavior=3` und entfernt
+frühere Outlook-Deaktivierungseinträge, die eindeutig Meetling zugeordnet werden
+können. Einträge anderer Add-ins, unbekannte Binärdaten und gemeinsame
+`mscoree.dll`-Einträge ohne Meetling-Kennung bleiben erhalten. Die Änderungen
+erfolgen nur im aktuellen Benutzerkonto und werden bei einem MSI-Rollback
+wiederhergestellt. Das Setup fordert zum Schließen von Outlook auf und beendet
+Outlook nicht gewaltsam. Unternehmensrichtlinien und zukünftige
+Outlook-Absturzprüfungen werden nicht ausgeschaltet. Ist ein Deaktivierungseintrag
+nicht eindeutig zuordenbar, muss Meetling einmal über „Deaktivierte Elemente“
+reaktiviert werden.
 
 Updates: Outlook schließen und die neue MSI derselben Architektur öffnen.
 Auch erneute Builds derselben Version ersetzen die vorhandene MSI-Installation.
