@@ -11,6 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / '.github/scripts/publish-release.sh'
+LATEST_SCRIPT = ROOT / '.github/scripts/update-latest-release.sh'
 version_source = (ROOT / 'src/Meetling.OutlookAddIn/Properties/AssemblyInfo.cs').read_text()
 VERSION = re.search(r'AssemblyVersion\("(\d+\.\d+\.\d+)\.', version_source).group(1)
 AUTO_TAG = f'v{VERSION}-build.123'
@@ -42,17 +43,21 @@ if args[:2] == ['release', 'view']:
         sys.exit('unexpected release view')
 elif args[:2] == ['release', 'create']:
     assert '--draft' in args and '--target' in args
-    state = {'draft': True, 'sha': args[args.index('--target')+1], 'assets': []}
+    state = {'draft': True, 'sha': args[args.index('--target')+1], 'assets': [],
+             'notes': Path(args[args.index('--notes-file')+1]).read_text()}
 elif args[:2] == ['release', 'upload']:
     if os.environ.get('MOCK_UPLOAD_FAIL'):
         sys.exit(1)
     state['assets'] = [Path(p).name for p in args[3:] if not p.startswith('--')]
 elif args[:2] == ['release', 'edit']:
-    assert '--draft=false' in args
-    state['draft'] = False
+    if '--draft=false' in args:
+        state['draft'] = False
     state['latest'] = '--latest=true' in args
+    state['edited_tag'] = args[2]
 elif args[0] == 'api':
-    if '/git/ref/heads/main' in args[1]:
+    if '/releases?per_page=' in args[2 if args[1] == '--paginate' else 1]:
+        print(os.environ.get('MOCK_RELEASE_TAGS', ''))
+    elif '/git/ref/heads/main' in args[1]:
         print(os.environ.get('MOCK_MAIN_SHA', os.environ['GITHUB_SHA']))
     else:
         print(state['sha'])
@@ -112,13 +117,14 @@ class ReleasePipelineTests(unittest.TestCase):
         self.state_path.write_text(json.dumps({'draft': draft, 'sha': sha,
                                               'assets': [] if draft else NAMES}))
 
-    def test_main_publishes_all_assets_after_upload_and_verification(self):
+    def test_main_publishes_all_assets_without_racing_latest(self):
         result = self.run_release()
         self.assertEqual(result.returncode, 0, result.stderr)
         state = self.state()
         self.assertFalse(state['draft'])
-        self.assertTrue(state['latest'])
+        self.assertFalse(state['latest'])
         self.assertEqual(set(state['assets']), set(NAMES))
+        self.assertIn('<!-- meetling-main-release run=123 sha=', state['notes'])
         calls = self.calls()
         create = next(c for c in calls if c[:2] == ['release', 'create'])
         self.assertIn(AUTO_TAG, create)
@@ -152,6 +158,7 @@ class ReleasePipelineTests(unittest.TestCase):
         create = next(c for c in self.calls() if c[:2] == ['release', 'create'])
         self.assertEqual(create[2], 'v1.4.0')
         self.assertIn('--verify-tag', create)
+        self.assertNotIn('<!-- meetling-main-release ', self.state()['notes'])
 
     def test_stale_main_build_does_not_replace_latest(self):
         result = self.run_release(MOCK_MAIN_SHA=OTHER_SHA)
@@ -219,6 +226,30 @@ class ReleasePipelineTests(unittest.TestCase):
         self.assertIn('different commit', result.stderr)
         self.assertFalse(any(c[:2] in [['release', 'create'], ['release', 'upload'],
                                      ['release', 'edit']] for c in self.calls()))
+
+    def run_latest(self, tags):
+        self.existing()
+        return subprocess.run(['bash', str(LATEST_SCRIPT)], cwd=self.cwd,
+                              env=dict(self.env, MOCK_RELEASE_TAGS='\n'.join(tags),
+                                       MOCK_MAIN_SHA=OTHER_SHA),
+                              capture_output=True, text=True)
+
+    def test_latest_uses_successful_release_even_if_main_tip_has_no_release(self):
+        result = self.run_latest([f'v{VERSION}-build.122', AUTO_TAG])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state()['edited_tag'], AUTO_TAG)
+        self.assertTrue(self.state()['latest'])
+
+    def test_late_old_build_cannot_replace_newer_successful_release(self):
+        newer = f'v{VERSION}-build.124'
+        result = self.run_latest([newer, AUTO_TAG, 'continuous', 'v0.9.0'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state()['edited_tag'], newer)
+
+    def test_latest_without_automatic_releases_changes_nothing(self):
+        result = self.run_latest(['continuous', 'v1.0.0'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any(c[:2] == ['release', 'edit'] for c in self.calls()))
 
 
 if __name__ == '__main__':

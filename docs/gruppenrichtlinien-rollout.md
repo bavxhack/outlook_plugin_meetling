@@ -51,7 +51,10 @@ Arbeitsplätzen muss die Zuweisung zur dort vorhandenen Outlook-Bitness passen.
 
 ## 2. Installationsdateien vorbereiten
 
-1. Im Repository unter [Actions → Outlook-Add-in erstellen](https://github.com/bavxhack/outlook_plugin_meetling/actions/workflows/build-outlook-addin.yml)
+1. Bevorzugt die MSI-Dateien und Prüfsummen aus einem freigegebenen,
+   [versionierten Release](https://github.com/bavxhack/outlook_plugin_meetling/releases)
+   verwenden. Falls noch kein passendes Release veröffentlicht ist, im Repository
+   unter [Actions → Outlook-Add-in erstellen](https://github.com/bavxhack/outlook_plugin_meetling/actions/workflows/build-outlook-addin.yml)
    einen erfolgreichen Lauf des freigegebenen Quellstands öffnen.
 2. Die Artefakte **Meetling-OutlookAddIn-MSI-x64** bzw.
    **Meetling-OutlookAddIn-MSI-x86** herunterladen und entpacken.
@@ -87,9 +90,11 @@ bereitgestellten MSI- und Konfigurationsdateien nicht verändern.
 
 Actions-Artefakte sind zeitlich begrenzt verfügbar. Die GPO verwendet deshalb
 die eigene UNC-Freigabe, keinen GitHub-Downloadlink und kein gemapptes Laufwerk.
-Das vorhandene `continuous`-Release enthielt zum Dokumentationsstand nur ZIPs;
-eine MSI in einem späteren Release kann nach demselben Freigabeprozess verwendet
-werden.
+Die neue Release-Pipeline veröffentlicht nach erfolgreichen Builds auf `main`
+versionierte Releases mit MSI-Dateien und Prüfsummen. Bis diese Pipeline nach
+`main` übernommen wurde und erstmals erfolgreich gelaufen ist, die geprüften
+Actions-Artefakte verwenden. Für die GPO immer ein konkretes freigegebenes
+Paket übernehmen, keinen veränderlichen „latest“-Downloadpfad verwenden.
 
 ## 3. Meetling-Server zentral vorgeben
 

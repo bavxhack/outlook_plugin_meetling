@@ -77,6 +77,9 @@ Die Windows-CI prüft Installation, Reparatur, Aktivierung und Deinstallation. S
 
 [GPO-Verteilung und Serverkonfiguration](https://github.com/$GH_REPO/wiki/Gruppenrichtlinien-Rollout)
 NOTES
+  if [[ "$tagged" == false ]]; then
+    printf '\n<!-- meetling-main-release run=%s sha=%s -->\n' "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" >> "$notes_file"
+  fi
   create_args=(--target "$GITHUB_SHA" --draft --generate-notes --notes-file "$notes_file"
     --title "Meetling Outlook Add-in $release_tag")
   if [[ "$tagged" == true ]]; then create_args+=(--verify-tag); fi
@@ -96,12 +99,9 @@ for asset in "${assets[@]}"; do
 done
 
 if [[ "$is_draft" == true ]]; then
-  # An older, slower main build still gets its own release, but cannot replace
-  # the latest download after a newer main commit has finished.
-  main_sha="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')"
-  latest=false
-  if [[ "$main_sha" == "$GITHUB_SHA" ]]; then latest=true; fi
-  gh release edit "$release_tag" --draft=false "--latest=$latest"
+  # A separate serialized workflow selects Latest from all successful published
+  # releases. Publication itself must not race with another main build.
+  gh release edit "$release_tag" --draft=false --latest=false
 fi
 
 release_url="${GITHUB_SERVER_URL:-https://github.com}/$GH_REPO/releases/tag/$release_tag"

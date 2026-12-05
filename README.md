@@ -237,8 +237,11 @@ Frühere Releases und ihre Dateien bleiben erhalten. Ein wiederholter Lauf für
 dasselbe veröffentlichte Release verändert dessen Dateien nicht; ein
 unvollständiger Entwurf kann im nächsten Versuch vervollständigt werden.
 Schnell aufeinanderfolgende main-Builds werden nicht gegenseitig abgebrochen.
-Ein verspäteter Build eines älteren Commits ersetzt nicht den aktuellen
-„Latest“-Download.
+Der nachgelagerte Workflow **Aktuelles Release auswählen** bestimmt unter
+serialisierter Ausführung den erfolgreich veröffentlichten main-Build mit der
+höchsten Workflow-Laufnummer als „Latest“. Ein verspäteter älterer Build kann
+keinen neueren erfolgreichen Build verdrängen. Schlägt ein neuerer main-Build
+fehl, bleibt dennoch der letzte erfolgreiche Build als „Latest“ verfügbar.
 
 Das jeweils aktuelle Release ist unter [Releases/latest](https://github.com/bavxhack/outlook_plugin_meetling/releases/latest)
 erreichbar. Die MSI kann dort direkt heruntergeladen werden, ohne das
@@ -249,5 +252,7 @@ Für einen manuellen Release-Build in **Actions → Outlook-Add-in erstellen →
 Run workflow** den Branch `main` wählen und **publish_release** aktivieren.
 Ohne diese Auswahl wird bei manuellem Start nur gebaut. Explizite Pushes von
 `v*`-Tags bleiben unterstützt und veröffentlichen unter dem vorhandenen Tag.
+Die automatische „Latest“-Auswahl berücksichtigt die gekennzeichneten
+main-Releases; reine Tag-Releases werden dabei nicht automatisch als „Latest“ gesetzt.
 Die erste automatische Veröffentlichung erfolgt nach Übernahme dieser
 Pipeline nach `main` und einem erfolgreichen Lauf.

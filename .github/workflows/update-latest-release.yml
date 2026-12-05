@@ -1,0 +1,40 @@
+name: Aktuelles Release auswählen
+
+on:
+  workflow_run:
+    workflows: ['Outlook-Add-in erstellen']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only Latest selection is serialized. All main builds can publish their own
+# releases independently; replacing a pending selector cannot lose a release.
+concurrency:
+  group: meetling-latest-release
+  cancel-in-progress: false
+
+jobs:
+  latest:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # workflow_run always uses trusted code from main, never an artifact or
+      # checkout supplied by a feature branch/pull request.
+      - name: main auschecken
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Neuestes erfolgreich veröffentlichtes Release auswählen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/scripts/update-latest-release.sh
