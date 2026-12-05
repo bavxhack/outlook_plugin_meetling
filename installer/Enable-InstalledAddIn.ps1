@@ -34,7 +34,9 @@ try {
     }
     if ($Mode -eq 'Rollback') {
         if (-not (Test-Path -LiteralPath $BackupPath)) { exit 0 }
-        $records = @(Get-Content -LiteralPath $BackupPath -Raw | ConvertFrom-Json)
+        # Windows PowerShell 5.1 returns the JSON array as one pipeline object.
+        # Assign it directly so foreach visits individual records, not a nested array.
+        $records = Get-Content -LiteralPath $BackupPath -Raw | ConvertFrom-Json
         foreach ($record in $records) {
             $key = $root.CreateSubKey([string]$record.Path)
             try {
