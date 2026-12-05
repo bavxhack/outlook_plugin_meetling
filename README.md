@@ -33,10 +33,12 @@ Version 1.3.7 übernimmt auch zurückgegebene HTTP-Konferenzlinks. Damit werden
 bei solchen Antworten die Einwahlnummern und der Einwahl-PIN ebenfalls eingefügt.
 API-Verbindung und Anmeldung verlangen weiterhin HTTPS.
 
+Für die IT-Administration: [Meetling-Server und MSI per Gruppenrichtlinie verteilen](https://github.com/bavxhack/outlook_plugin_meetling/wiki/Gruppenrichtlinien-Rollout).
+
 ## Standardweg: MSI per Doppelklick
 
 1. Unter **Datei → Office-Konto → Info zu Outlook** die Outlook-Bitness prüfen.
-2. Im [aktuellen Release](https://github.com/bavxhack/outlook_plugin_meetling/releases/tag/continuous)
+2. Im [aktuellen Release](https://github.com/bavxhack/outlook_plugin_meetling/releases/latest)
    `Meetling-OutlookAddIn-x86.msi` für 32-Bit-Outlook oder
    `Meetling-OutlookAddIn-x64.msi` für 64-Bit-Outlook herunterladen.
 3. Outlook vollständig schließen und die MSI per Doppelklick öffnen.
@@ -217,3 +219,34 @@ veröffentlicht. Lokale MSI-Builds benötigen WiX 3 und die MSBuild-Properties
 
 Der verifizierte Ausgangsstand ist `main` / `0ca8de3d9741af5378dde2989239e78e551b5066`.
 Siehe [Prüfbericht](docs/verification.md) und [Roadmap](docs/roadmap.md).
+
+## Automatische Releases nach einem Merge auf main
+
+Jeder erfolgreiche Push auf `main`, einschließlich Merge-, Squash- und
+Rebase-Merges, veröffentlicht nach den Kern-, MSI-/COM- und Release-Tests ein
+neues Release. Das Tag kombiniert die dreiteilige Assemblyversion mit der
+Workflow-Laufnummer, beispielsweise `v1.3.7-build.123`. Die MSI-Produktversion
+wird weiterhin aus der gebauten DLL übernommen; der Release-Tag erhöht diese
+Versionsnummer nicht automatisch. Auch direkte Pushes auf `main` lösen ein
+Release aus. Feature-Branches und Pull Requests liefern nur Actions-Artefakte.
+
+Jedes Release enthält beide MSI-Dateien, ihre SHA256-Prüfsummen und beide
+ZIP-Pakete. Erst nach vollständigem Upload wird der Entwurf veröffentlicht.
+Frühere Releases und ihre Dateien bleiben erhalten. Ein wiederholter Lauf für
+dasselbe veröffentlichte Release verändert dessen Dateien nicht; ein
+unvollständiger Entwurf kann im nächsten Versuch vervollständigt werden.
+Schnell aufeinanderfolgende main-Builds werden nicht gegenseitig abgebrochen.
+Ein verspäteter Build eines älteren Commits ersetzt nicht den aktuellen
+„Latest“-Download.
+
+Das jeweils aktuelle Release ist unter [Releases/latest](https://github.com/bavxhack/outlook_plugin_meetling/releases/latest)
+erreichbar. Die MSI kann dort direkt heruntergeladen werden, ohne das
+Actions-Artefakt-ZIP entpacken zu müssen. Für eine GPO-Verteilung ein konkretes
+Release freigeben und die Dateien in eine feste Versionsfreigabe übernehmen.
+
+Für einen manuellen Release-Build in **Actions → Outlook-Add-in erstellen →
+Run workflow** den Branch `main` wählen und **publish_release** aktivieren.
+Ohne diese Auswahl wird bei manuellem Start nur gebaut. Explizite Pushes von
+`v*`-Tags bleiben unterstützt und veröffentlichen unter dem vorhandenen Tag.
+Die erste automatische Veröffentlichung erfolgt nach Übernahme dieser
+Pipeline nach `main` und einem erfolgreichen Lauf.
